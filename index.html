@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>All In One Groceries – Customer Entry</title>
+<style>
+:root{--bg:#f4f8f1;--card:#fff;--text:#1d2b1f;--muted:#5f6f62;--green:#2e7d32;--green-d:#1b5e20;--line:#d9e4d5;--red:#c62828;--accent:#f9a825;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a14;--card:#1b261e;--text:#e8f0e9;--muted:#9bb0a0;--green:#5fbf66;--green-d:#43a04a;--line:#2d3d31;--red:#ef7a7a;--accent:#ffca4d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a14;--card:#1b261e;--text:#e8f0e9;--muted:#9bb0a0;--green:#5fbf66;--green-d:#43a04a;--line:#2d3d31;--red:#ef7a7a;--accent:#ffca4d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+header{background:var(--green);color:#fff;padding:20px 16px;text-align:center}
+header h1{margin:0;font-size:1.7rem;letter-spacing:.5px}
+header p{margin:4px 0 0;opacity:.9;font-size:.95rem}
+main{max-width:1000px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+h2{margin:0 0 12px;font-size:1.15rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--green);border-color:transparent}
+.full{grid-column:1/-1}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;background:var(--green);color:#fff}
+button:hover{background:var(--green-d)}
+button.sec{background:transparent;color:var(--green);border:1px solid var(--green)}
+button.del{background:transparent;color:var(--red);padding:4px 8px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.bar input{max-width:280px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:640px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.8rem;text-transform:uppercase}
+.tag{background:var(--accent);color:#222;border-radius:99px;padding:2px 9px;font-size:.75rem;font-weight:700}
+.empty{text-align:center;color:var(--muted);padding:24px}
+.msg{color:var(--green);font-weight:600;min-height:1.2em;margin-top:8px}
+.stats{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛒 All In One Groceries</h1>
+  <p>Customer Data Entry</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Add New Customer</h2>
+    <div class="grid">
+      <div><label for="name">Full name *</label><input id="name" placeholder="e.g. Ramesh Sharma"></div>
+      <div><label for="phone">Phone number *</label><input id="phone" type="tel" inputmode="tel" placeholder="e.g. 9876543210"></div>
+      <div><label for="email">Email</label><input id="email" type="email" placeholder="name@example.com"></div>
+      <div><label for="type">Customer type</label>
+        <select id="type"><option>Regular</option><option>Member</option><option>Wholesale</option><option>New</option></select></div>
+      <div class="full"><label for="addr">Address</label><input id="addr" placeholder="House no, street, area, city"></div>
+      <div class="full"><label for="notes">Notes (preferences, home delivery, etc.)</label><textarea id="notes" rows="2"></textarea></div>
+    </div>
+    <div class="btns">
+      <button id="save">Save Customer</button>
+      <button class="sec" id="clear">Clear Form</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </section>
+
+  <section class="card">
+    <div class="bar">
+      <h2 style="margin:0">Customers <span class="stats" id="count"></span></h2>
+      <input id="search" placeholder="Search name, phone, address…">
+    </div>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Type</th><th>Address / Notes</th><th>Added</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="btns"><button class="sec" id="csv">Download CSV</button></div>
+  </section>
+</main>
+<script>
+(function(){
+  var KEY="aiog_customers", list=[];
+  var $=function(i){return document.getElementById(i)};
+  try{list=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){list=[]}
+  if(!Array.isArray(list))list=[];
+  function persist(){try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function show(t,bad){var m=$("msg");m.textContent=t;m.style.color=bad?"var(--red)":"var(--green)";setTimeout(function(){m.textContent=""},3000)}
+  function render(){
+    var q=$("search").value.toLowerCase();
+    var f=list.filter(function(c){return [c.name,c.phone,c.email,c.addr,c.notes].join(" ").toLowerCase().indexOf(q)>-1});
+    $("count").textContent="("+f.length+(q?" of "+list.length:"")+")";
+    $("rows").innerHTML=f.length?f.map(function(c){
+      return "<tr><td><strong>"+esc(c.name)+"</strong></td><td>"+esc(c.phone)+"</td><td>"+esc(c.email||"–")+"</td><td><span class='tag'>"+esc(c.type)+"</span></td><td>"+esc(c.addr||"–")+(c.notes?"<br><small style='color:var(--muted)'>"+esc(c.notes)+"</small>":"")+"</td><td>"+esc(c.date)+"</td><td><button class='del' data-id='"+c.id+"'>Delete</button></td></tr>"
+    }).join(""):"<tr><td colspan='7' class='empty'>No customers yet.</td></tr>";
+  }
+  function clearForm(){["name","phone","email","addr","notes"].forEach(function(i){$(i).value=""});$("type").selectedIndex=0}
+  $("save").onclick=function(){
+    var name=$("name").value.trim(),phone=$("phone").value.trim();
+    if(!name||!phone){show("Name and phone are required.",true);return}
+    if(!/^[0-9+\-\s]{7,15}$/.test(phone)){show("Enter a valid phone number.",true);return}
+    if(list.some(function(c){return c.phone.replace(/\D/g,"")===phone.replace(/\D/g,"")})){show("A customer with this phone already exists.",true);return}
+    list.unshift({id:Date.now(),name:name,phone:phone,email:$("email").value.trim(),type:$("type").value,addr:$("addr").value.trim(),notes:$("notes").value.trim(),date:new Date().toLocaleDateString("en-IN")});
+    persist();render();clearForm();show("Customer saved ✓");$("name").focus();
+  };
+  $("clear").onclick=clearForm;
+  $("search").oninput=render;
+  $("rows").onclick=function(e){
+    var id=e.target.getAttribute&&e.target.getAttribute("data-id");
+    if(id&&confirm("Delete this customer?")){list=list.filter(function(c){return String(c.id)!==id});persist();render()}
+  };
+  $("csv").onclick=function(){
+    if(!list.length){show("Nothing to export.",true);return}
+    var rows=[["Name","Phone","Email","Type","Address","Notes","Date"]].concat(list.map(function(c){return [c.name,c.phone,c.email,c.type,c.addr,c.notes,c.date]}));
+    var csv=rows.map(function(r){return r.map(function(v){return '"'+String(v||"").replace(/"/g,'""')+'"'}).join(",")}).join("\n");
+    var a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent("\ufeff"+csv);a.download="all-in-one-groceries-customers.csv";a.click();
+  };
+  render();
+})();
+</script>
+</body>
+</html>
